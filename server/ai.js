@@ -1,4 +1,4 @@
-// Live AI for BIGBULL, written by Claude on the server (the API key never reaches browsers).
+// Live AI for BIGBULL, written on the server by Groq (GROQ_API_KEY) or Claude (ANTHROPIC_API_KEY) (the API key never reaches browsers).
 //  - news:     breaking market news with structured price effects (JSON)
 //  - tip:      an insider tip = a future headline that may or may not come true
 //  - rumor:    a sabotage rumor about one asset
@@ -11,10 +11,11 @@ const FB = require('./fallbackNews');
 const { ASSETS } = require('./assets');
 const { REGIONS } = require('./board');
 
-const MODEL = process.env.AI_MODEL || 'claude-opus-5-5';
+const GROQ = process.env.GROQ_API_KEY || '';
+const MODEL = GROQ ? (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile') : (process.env.AI_MODEL || 'claude-opus-5-5');
 let client = null;
 try { client = new Anthropic(); } catch { client = null; }
-const hasCreds = () => !!(client && (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE || process.env.AI_FORCE));
+const hasCreds = () => !!GROQ || !!(client && (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE || process.env.AI_FORCE));
 
 const SYMS = ASSETS.map((a) => a.sym);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -46,8 +47,35 @@ const NEWS_SCHEMA = {
   additionalProperties: false,
 };
 
+// Groq: OpenAI-compatible chat API. JSON mode + the schema in the prompt; clean() validates the result.
+async function callGroq(system, user, { json, timeout, maxTokens }) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeout);
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${GROQ}` },
+      body: JSON.stringify({
+        model: MODEL, max_tokens: maxTokens, temperature: 0.9,
+        messages: [
+          { role: 'system', content: json ? `${system}\nReply with ONLY a JSON object that matches this JSON Schema: ${JSON.stringify(json)}` : system },
+          { role: 'user', content: user },
+        ],
+        ...(json ? { response_format: { type: 'json_object' } } : {}),
+      }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) throw new Error(`groq ${res.status}`);
+    const d = await res.json();
+    const text = String((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '').trim();
+    if (!text) throw new Error('empty');
+    return json ? JSON.parse(text) : text;
+  } finally { clearTimeout(timer); }
+}
+
 async function call(system, user, { json, timeout = 9000, maxTokens = 1024 } = {}) {
   if (!hasCreds()) throw new Error('no-creds');
+  if (GROQ) return callGroq(system, user, { json, timeout, maxTokens });
   const req = {
     model: MODEL,
     max_tokens: maxTokens,
@@ -105,7 +133,7 @@ async function earnings(list, timeout = 12000) {
     const r = await call(WORLD, `Quarterly earnings season. Write a short earnings headline (max 60 chars) and one-sentence body (max 120 chars) for each company, matching whether it beat or missed:
 ${list.map((x) => `${x.sym} ${x.name}: ${x.beat ? 'BEAT expectations' : 'MISSED expectations'}`).join('\n')}`, { json: schema, timeout, maxTokens: 2048 });
     return list.map((x) => {
-      const it = r.items.find((i) => i.sym === x.sym);
+      const it = (Array.isArray(r.items) ? r.items : []).find((i) => i && i.sym === x.sym) || null;
       const fb = FB.EARNINGS(x.sym, x.name, x.beat);
       return { headline: it ? it.headline.slice(0, 100) : fb.headline, body: it ? it.body.slice(0, 200) : fb.body, effects: fb.effects, live: !!it };
     });

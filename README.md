@@ -39,7 +39,7 @@ The terminal prints a public `https://…trycloudflare.com` link and a QR code.
 **Turning on live AI.** Without it, a built-in library of 120 stories is used. To turn it on, start the server with your API key:
 
 ```bash
-ANTHROPIC_API_KEY=your-key npm run online
+GROQ_API_KEY=your-key npm run online   # or ANTHROPIC_API_KEY
 ```
 
 `AI_MODEL` picks the model. The default is `claude-opus-5-5`; `claude-haiku-5-5` is faster and cheaper.

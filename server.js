@@ -87,7 +87,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  On this computer:   http://localhost:${PORT}`);
   for (const ip of lanIPs()) console.log(`  Same Wi-Fi:         http://${ip}:${PORT}`);
   console.log('  Other networks:     run  npm run online  instead\n');
-  console.log(AI.aiEnabled() ? `  Live AI news: ON (${AI.MODEL})\n` : '  Live AI news: using the built-in news library (set ANTHROPIC_API_KEY to turn on Claude)\n');
+  console.log(AI.aiEnabled() ? `  Live AI news: ON (${AI.MODEL})\n` : '  Live AI news: using the built-in news library (set GROQ_API_KEY or ANTHROPIC_API_KEY to turn on live AI)\n');
 });
 
 module.exports = { setPublicUrl: (u) => { publicUrl = u; } };
