@@ -6,6 +6,7 @@ const { MARKET_WIRE, BOARDROOM } = require('./cards');
 const { Market } = require('./market');
 const AI = require('./ai');
 const Bot = require('./bot');
+const Stats = require('./stats');
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const ROUNDS = 12;
@@ -47,7 +48,7 @@ class Room {
   join(socket, info, token) {
     clearTimeout(this.emptyTimer);
     let p = typeof token === 'string' && token && this.players.find((x) => x.token === token);
-    if (p) { p.sid = socket.id; p.connected = true; }
+    if (p) { p.sid = socket.id; p.connected = true; Stats.joined(this.code, p.name, socket.data.device || 'computer', true); }
     else {
       if (this.phase !== 'lobby') return { error: 'That game already started.' };
       if (this.players.length >= 6) return { error: 'Room is full (6 players max).' };
@@ -64,6 +65,7 @@ class Room {
       };
       this.players.push(p);
       if (!this.hostId) this.hostId = p.id;
+      Stats.joined(this.code, p.name, socket.data.device || 'computer', false);
     }
     socket.join(this.code);
     socket.data.room = this.code; socket.data.pid = p.id;
@@ -104,6 +106,7 @@ class Room {
       stats: { jailed: 0, tipTrades: 0, sabotages: 0, rentPaid: 0, rentGot: 0 },
     };
     this.players.push(p);
+    Stats.botAdded(this.code);
     this.sync();
     return null;
   }
@@ -207,6 +210,8 @@ class Room {
   start(pid) {
     if (pid !== this.hostId || this.phase !== 'lobby' || this.players.length < 2) return;
     this.phase = 'play';
+    this.startedAt = Date.now();
+    Stats.gameStarted(this.code, this.players.filter((x) => !x.bot).length, this.players.filter((x) => x.bot).length);
     this.order = this.players.map((p) => p.id);
     this.wire = shuffle(MARKET_WIRE); this.board = shuffle(BOARDROOM);
     this.say('🔔 The market is open. Good luck!');
@@ -472,6 +477,7 @@ class Room {
     const ranking = [...this.players].map((p) => ({ id: p.id, name: p.name, color: p.color, avatar: p.avatar, worth: Math.round(this.worth(p)), cash: Math.round(p.cash), props: Object.values(this.owners).filter((o) => o.owner === p.id).length, ...p.stats })).sort((a, b) => b.worth - a.worth || b.cash - a.cash);
     this.result = { ranking, roast: null };
     this.say(`🏆 ${ranking[0].name} wins with ${money(ranking[0].worth)}!`);
+    Stats.gameFinished(this.code, this.round, ranking[0].name, Math.round((Date.now() - (this.startedAt || Date.now())) / 60000));
     this.sync();
     this.stop();
     AI.roast(ranking).then((r) => { this.result.roast = r.lines; this.result.roastLive = r.live; this.sync(); });
@@ -496,6 +502,7 @@ class Room {
 
   publish(item) {
     if (this.phase !== 'play') return;
+    if (item.kind !== 'debunk') Stats.ai(!!item.live);
     for (const [sym, pct] of Object.entries(item.effects || {})) this.market.shock(sym, pct);
     for (const [g, m] of Object.entries(item.regions || {})) this.regionMult[g] = Math.max(0.5, Math.min(1.6, (this.regionMult[g] || 1) * m));
     const n = { id: id(), t: Date.now(), kind: item.kind || 'news', headline: item.headline, body: item.body, effects: item.effects || {}, regions: item.regions || {}, live: !!item.live };
