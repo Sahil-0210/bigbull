@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1f">
+<title>BIGBULL: buy the world, play the market</title>
+<meta name="description" content="A 3D multiplayer board game with a live AI stock and crypto market. 2-6 players, phones and laptops.">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 20%,#1d2a55 0%,#0a0f1f 65%);color:#e8ecf8;font-family:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+.card{max-width:420px;width:100%}
+h1{font-size:clamp(48px,14vw,76px);font-weight:900;letter-spacing:-2px;margin:0;line-height:1}
+h1 b{background:linear-gradient(90deg,#2be38b,#ffc94a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:#9aa6c8;margin:10px 0 30px;font-size:17px}
+.status{display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;color:#c3cbe4;min-height:24px}
+.dot{width:10px;height:10px;border-radius:50%;background:#ffc94a;animation:p 1s infinite alternate}
+.dot.ok{background:#2be38b;animation:none}
+@keyframes p{to{opacity:.3}}
+a.btn{display:block;margin:22px auto 0;padding:18px;border-radius:16px;background:#ffc94a;color:#1b1400;font-weight:800;font-size:19px;text-decoration:none;box-shadow:0 10px 30px #ffc94a40}
+a.btn.wait{background:#2a3358;color:#9aa6c8;box-shadow:none}
+.small{margin-top:26px;font-size:12px;color:#6f7aa0;line-height:1.5}
+</style></head><body>
+<div class="card">
+  <h1>BIG<b>BULL</b></h1>
+  <div class="tag">Buy the world. Play the market. Don't get caught.</div>
+  <div class="status"><span class="dot" id="dot"></span><span id="msg">Waking up the trading floor…</span></div>
+  <a class="btn wait" id="play" href="https://bigbull-0lj4.onrender.com/">Play now</a>
+  <div class="small">2-6 players on any phone or laptop · live AI news moves the market<br>All news and prices in the game are fictional and simulated.</div>
+</div>
+<script>
+// The game server sleeps when idle (free hosting). Ping it, then send the player in.
+var GAME = 'https://bigbull-0lj4.onrender.com';
+var q = location.search; // keep ?room=CODE invite links working
+var play = document.getElementById('play'); play.href = GAME + '/' + q;
+var t0 = Date.now(), done = false;
+function ready() {
+  if (done) return; done = true;
+  document.getElementById('dot').className = 'dot ok';
+  document.getElementById('msg').textContent = 'Market is open';
+  play.className = 'btn';
+  setTimeout(function () { location.replace(GAME + '/' + q); }, 600);
+}
+function ping() {
+  fetch(GAME + '/info', { cache: 'no-store', mode: 'cors' }).then(function (r) { if (r.ok) ready(); else retry(); }).catch(function () {
+    // no CORS header: an opaque reply still means it's awake
+    fetch(GAME + '/info', { cache: 'no-store', mode: 'no-cors' }).then(ready).catch(retry);
+  });
+}
+function retry() {
+  var s = Math.round((Date.now() - t0) / 1000);
+  if (s > 8) document.getElementById('msg').textContent = 'Starting the server (up to a minute)… ' + s + 's';
+  setTimeout(ping, 2500);
+}
+ping();
+</script>
+</body></html>
