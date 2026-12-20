@@ -12,7 +12,7 @@ const { ASSETS } = require('./assets');
 const { REGIONS } = require('./board');
 
 const GROQ = process.env.GROQ_API_KEY || '';
-const MODEL = GROQ ? (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile') : (process.env.AI_MODEL || 'claude-opus-5-5');
+let MODEL = GROQ ? (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile') : (process.env.AI_MODEL || 'claude-opus-5-5');
 let client = null;
 try { client = new Anthropic(); } catch { client = null; }
 const hasCreds = () => !!GROQ || !!(client && (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE || process.env.AI_FORCE));
@@ -48,7 +48,28 @@ const NEWS_SCHEMA = {
 };
 
 // Groq: OpenAI-compatible chat API. JSON mode + the schema in the prompt; clean() validates the result.
-async function callGroq(system, user, { json, timeout, maxTokens }) {
+// If the configured model is gone (404), ask Groq what it serves and switch to the best match once.
+const GROQ_PREFER = ['llama-3.3-70b-versatile', 'meta-llama/llama-4-maverick-17b-128e-instruct', 'moonshotai/kimi-k2-instruct-0905', 'moonshotai/kimi-k2-instruct', 'meta-llama/llama-4-scout-17b-16e-instruct', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant'];
+let groqPicked = false;
+async function pickGroqModel() {
+  groqPicked = true;
+  const res = await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: `Bearer ${GROQ}` } });
+  if (!res.ok) throw new Error(`groq models ${res.status}`);
+  const ids = ((await res.json()).data || []).filter((m) => m.active !== false).map((m) => m.id);
+  const chat = ids.filter((id) => !/whisper|tts|guard|playai|orpheus|distil|compound|prompt-guard/i.test(id));
+  const next = GROQ_PREFER.find((m) => chat.includes(m)) || chat.find((id) => /llama|kimi|qwen|gpt-oss|mistral|gemma/i.test(id)) || chat[0];
+  if (!next) throw new Error('groq: no chat models');
+  console.log(`  [ai] Groq model ${MODEL} unavailable, switching to ${next}`);
+  MODEL = next;
+}
+async function callGroq(system, user, opts) {
+  try { return await callGroqOnce(system, user, opts); }
+  catch (e) {
+    if (String(e.message).includes('groq 404') && !groqPicked) { await pickGroqModel(); return callGroqOnce(system, user, opts); }
+    throw e;
+  }
+}
+async function callGroqOnce(system, user, { json, timeout, maxTokens }) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
   try {
@@ -56,7 +77,8 @@ async function callGroq(system, user, { json, timeout, maxTokens }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${GROQ}` },
       body: JSON.stringify({
-        model: MODEL, max_tokens: maxTokens, temperature: 0.9,
+        model: MODEL, max_tokens: /gpt-oss|qwen3/.test(MODEL) ? maxTokens * 3 : maxTokens, temperature: 0.9,
+        ...(/gpt-oss/.test(MODEL) ? { reasoning_effort: 'low' } : {}),
         messages: [
           { role: 'system', content: json ? `${system}\nReply with ONLY a JSON object that matches this JSON Schema: ${JSON.stringify(json)}` : system },
           { role: 'user', content: user },
@@ -65,9 +87,11 @@ async function callGroq(system, user, { json, timeout, maxTokens }) {
       }),
       signal: ctrl.signal,
     });
-    if (!res.ok) throw new Error(`groq ${res.status}`);
+    if (!res.ok) { const t = await res.text().catch(() => ''); throw new Error(`groq ${res.status} ${t.slice(0, 160)}`); }
     const d = await res.json();
-    const text = String((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '').trim();
+    let text = String((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '').trim();
+    text = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+    if (json) { const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a >= 0 && b > a) text = text.slice(a, b + 1); }
     if (!text) throw new Error('empty');
     return json ? JSON.parse(text) : text;
   } finally { clearTimeout(timer); }
