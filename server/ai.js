@@ -12,7 +12,7 @@ const { ASSETS } = require('./assets');
 const { REGIONS } = require('./board');
 
 const GROQ = process.env.GROQ_API_KEY || '';
-let MODEL = GROQ ? (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile') : (process.env.AI_MODEL || 'claude-opus-5-5');
+let MODEL = GROQ ? (process.env.GROQ_MODEL || 'openai/gpt-oss-120b') : (process.env.AI_MODEL || 'claude-opus-5-5');
 let client = null;
 try { client = new Anthropic(); } catch { client = null; }
 const hasCreds = () => !!GROQ || !!(client && (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE || process.env.AI_FORCE));
