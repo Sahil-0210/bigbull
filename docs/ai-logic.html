@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BIGBULL: AI Logic</title>
+<style>
+@page { size: A4; margin: 14mm 15mm 13mm; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 9.6pt; line-height: 1.42; color: #1b2033; margin: 0; }
+h1 { font-size: 19pt; margin: 0 0 2px; letter-spacing: -.3px; } h1 b { color: #c8901a; }
+.sub { color: #5b6380; font-size: 9pt; margin-bottom: 9px; }
+h2 { font-size: 11pt; margin: 11px 0 4px; color: #2a3470; border-bottom: 1.5px solid #e2e6f3; padding-bottom: 2px; }
+p { margin: 0 0 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 8.7pt; margin: 3px 0 4px; }
+th { text-align: left; background: #eef1fa; padding: 4px 6px; font-weight: 700; }
+td { padding: 3.5px 6px; border-bottom: 1px solid #e8ebf4; vertical-align: top; }
+.d { margin: 0 0 6px; } .d b { color: #2a3470; }
+.why { color: #3d4565; }
+ul { margin: 2px 0 6px 16px; padding: 0; } li { margin-bottom: 2px; }
+.pb { break-before: page; }
+</style></head><body>
+
+<h1><b>BIGBULL</b>: AI Logic and Design Rationale</h1>
+<div class="sub">AI Hackathon, Milestone 5 · A 3D property board game for 2-6 players with a live stock and crypto market driven by AI-written news</div>
+
+<h2>1. The idea, and why it needs AI</h2>
+<p>BIGBULL combines a property board game with a market panel of 8 stocks and 4 coins. Prices react to breaking news, and so do city rents by region. Players buy cities, collect rent, trade any time (even on other players' turns), buy insider tips that risk a police bust, and sabotage rivals. The richest player after 12 rounds (January to December) wins.</p>
+<p>The market only works if the news is <b>fresh, varied and tied to the game state</b>. A fixed list of headlines repeats within one game, and players learn which stories move which prices. Claude writes a new story every 45-60 seconds that fits the current month and builds on recent headlines, so no two games play the same. Every story moves real in-game prices and rents, so the AI isn't decoration: it is the engine of the market.</p>
+
+<h2>2. Where AI is used</h2>
+<table>
+<tr><th style="width:17%">AI job</th><th style="width:24%">When it runs</th><th style="width:31%">What Claude returns</th><th>What it changes in the game</th></tr>
+<tr><td><b>Breaking news</b></td><td>Every 45-60 s while a game runs</td><td>Headline, body, 1-3 price effects, an optional region rent change (JSON)</td><td>Prices move toward a new level over ~20 s; region rents rise or fall for the month</td></tr>
+<tr><td><b>Insider tip</b></td><td>A player pays $100 on a Back Alley square</td><td>A <i>future</i> headline with a strong move on one asset</td><td>Only that player sees it. It goes public 30-60 s later, and 75% of tips come true</td></tr>
+<tr><td><b>Rumor sabotage</b></td><td>A player picks a ticker and up/down ($150)</td><td>A fake "RUMOR:" story pushing that asset</td><td>A temporary 8-13% move for 25 s, then an automatic debunk</td></tr>
+<tr><td><b>Quarterly earnings</b></td><td>End of March, June, September and December</td><td>An earnings line per company (the code decides beat or miss)</td><td>A burst of price moves across the market</td></tr>
+<tr><td><b>Month recap</b></td><td>Every month end</td><td>One TV-anchor line naming players</td><td>Shown to everyone; adds story and banter</td></tr>
+<tr><td><b>Final roast</b></td><td>Game over</td><td>One funny line per player, built from their stats</td><td>The closing segment on the podium screen</td></tr>
+</table>
+<p>The <b>computer players</b> are deliberately <i>not</i> LLM agents. They are rule-based bots that react to the AI's news through prices and tips (see decision 8).</p>
+
+<h2>3. Key decisions and the reasoning behind them</h2>
+<div class="d"><b>1. Claude is called only from the server.</b> <span class="why">The API key never reaches a phone, every player sees the same story at the same moment, and players can't edit a request to fake a market move. The server is the single source of truth for a multiplayer game.</span></div>
+<div class="d"><b>2. Structured JSON output with a schema.</b> <span class="why">News isn't just text: the game has to apply it. The schema forces a headline, a body, a list of effects and a region field. Tickers are an enum, so Claude can only move assets that exist. This turns free-form writing into something the code can trust and act on.</span></div>
+<div class="d"><b>3. The AI writes the story; the code keeps the game fair.</b> <span class="why">After every reply the server drops unknown tickers, caps a price move at ±20% and a rent change at ×0.6-1.5, and trims long text. Game balance should never depend on what a model happens to write, so the AI controls the story and the code controls the rules.</span></div>
+
+<div class="pb"></div>
+<div class="d"><b>4. Context: just enough to feel alive.</b> <span class="why">Each request gets the month (for seasonal stories like holiday shopping in December), the last 3 headlines (to avoid repeats and allow follow-up stories), and, for recaps and the roast, each player's net worth, properties, times jailed, insider trades and sabotages. That makes the commentary personal ("Raj checked prices every ten seconds…"). The fixed "world" prompt lists the tickers, the 8 board regions and the style rules, and it is the same for every request so behaviour stays consistent.</span></div>
+<div class="d"><b>5. Fast and cheap over clever: Claude Opus 5.5 at low effort.</b> <span class="why">A news story needs to be punchy, not deeply reasoned, and the game can't stall. We use low effort, short time limits (7-12 s), no retries, and replies of about 2 sentences. AI calls run in the background, so a turn never waits for the model.</span></div>
+<div class="d"><b>6. The game never breaks: a built-in backup writer.</b> <span class="why">If there's no API key, the network drops (common at a demo), the model is slow or refuses, or the JSON doesn't parse, the server quietly uses a library of 120 prewritten news stories (also used for tips) plus 40 recap and roast lines, with rumors and earnings built from templates. A "LIVE AI" badge appears only on stories Claude really wrote, so we're honest about which is which.</span></div>
+<div class="d"><b>7. Safety by design.</b> <span class="why">The game uses real company and coin names, so the prompt limits Claude to plausible, everyday business events (launches, outages, earnings, weather, regulation). It forbids crimes, scandals, lawsuits and any real named person, and every screen says the news is fictional. Refusals are caught and replaced from the backup library, and the server-side fallback setting keeps a story coming even if the main model declines.</span></div>
+<div class="d"><b>8. Bots are rule-based, not LLM agents.</b> <span class="why">A bot decides something every 0.7 seconds. Calling an LLM that often would be slow and expensive, and its play would be unpredictable. Simple rules (keep a cash cushion, build evenly, take profit around +6-15%, cut losses around −8-14%, trade on tips, sabotage the leader) are instant and free, and they still respond to the AI's news because it moves the prices they watch. The AI creates the world; the bots and the humans react to it.</span></div>
+<div class="d"><b>9. Players steer the AI.</b> <span class="why">The rumor sabotage lets a player choose what Claude writes (which asset, up or down), so AI becomes a weapon in the game. To keep it fair, the effect is temporary and is automatically debunked 26 seconds later.</span></div>
+<div class="d"><b>10. Where the human review gate sits.</b> <span class="why">This is a real-time game, and a story that waits for approval would arrive too late to matter. So we review in two places. First, before release: we tested the prompts and read the whole backup library, and the schema and caps limit what any reply can do. Second, in the game: every player reads each story on the news button and decides whether to act on it, believe it or ignore it. Judging the news <i>is</i> the gameplay, especially when it could be a rival's rumor.</span></div>
+<div class="d"><b>11. Insider tips make information the risk.</b> <span class="why">Claude writes the tip; the code decides whether it comes true (75%) and whether the police catch you. Each trade on a tip has a 25% catch chance, plus 10% for each earlier one, and a rival can snitch. The AI creates the temptation and the rules create the danger.</span></div>
+
+<h2>4. What we learned and what's next</h2>
+<ul>
+<li><b>Keep the AI's output narrow and checkable.</b> A schema plus caps meant we could hand market control to a model without breaking the game.</li>
+<li><b>Always have a non-AI path.</b> The backup library made demos and testing possible with no key and no network.</li>
+<li><b>Next:</b> tune how strongly news moves prices using tester feedback, add harder bot levels, and let the anchor react live to big moments such as a bankruptcy or a bust.</li>
+</ul>
+</body></html>

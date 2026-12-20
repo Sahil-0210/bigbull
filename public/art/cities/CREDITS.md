@@ -1,0 +1,23 @@
+# City photos (Unsplash License)
+- lagos: photo by Tunde Buremo on Unsplash, https://unsplash.com/photos/kF0-RhpHhRA
+- nairobi: photo by imsogabriel on Unsplash, https://unsplash.com/photos/IaJm3mq0F5o
+- mumbai: photo by Previn Samuel on Unsplash, https://unsplash.com/photos/vr6nMSlyTJs
+- delhi: photo by Swipe on Unsplash, https://unsplash.com/photos/PHqd7WAr1lc
+- dhaka: photo by Md. Ashraful Kabir on Unsplash, https://unsplash.com/photos/FRxoMqShPRU
+- mexico-city: photo by Gabriel Griego on Unsplash, https://unsplash.com/photos/HRf8z9jWRcs
+- buenos-aires: photo by Nestor Barbitta on Unsplash, https://unsplash.com/photos/QhQ4WgX77G0
+- sao-paulo: photo by Renan on Unsplash, https://unsplash.com/photos/TvCRYXwKhfQ
+- jakarta: photo by Rafli Raihan on Unsplash, https://unsplash.com/photos/ylgA4NKVyDM
+- bangkok: photo by Anantachai Saothong on Unsplash, https://unsplash.com/photos/0DKDTSFBXc8
+- singapore: photo by Hu Chen on Unsplash, https://unsplash.com/photos/__cBlRzLSTg
+- berlin: photo by Arlind Photography on Unsplash, https://unsplash.com/photos/ot2mgzwyqLg
+- paris: photo by Krists Luhaers on Unsplash, https://unsplash.com/photos/neoz4yJ-sNo
+- london: photo by Guillermo Bresciano on Unsplash, https://unsplash.com/photos/pKQ-KiZ3ExM
+- riyadh: photo by Ibrahim Abdullah on Unsplash, https://unsplash.com/photos/_UxsPARhtOg
+- doha: photo by Thomas Lohmann on Unsplash, https://unsplash.com/photos/pU-TZ3rRVoM
+- dubai: photo by Pavlo Antonio on Unsplash, https://unsplash.com/photos/6kzkFT97hpA
+- seoul: photo by Robson Hatsukami Morgan on Unsplash, https://unsplash.com/photos/ku9Ftte6Ymo
+- hong-kong: photo by Manson on Unsplash, https://unsplash.com/photos/4vf1KEkD7Gc
+- tokyo: photo by Pablo Almaguer on Unsplash, https://unsplash.com/photos/4KHeUfmKMxI
+- toronto: photo by Tiago Louvize on Unsplash, https://unsplash.com/photos/m_AjPjduV0U
+- new-york: photo by Triston Dunn on Unsplash, https://unsplash.com/photos/rfj_wOYQkus

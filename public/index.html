@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#070b18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BIGBULL</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/gsap/gsap.min.js"></script>
+</head>
+<body>
+<div id="bg"></div>
+
+<!-- HOME -->
+<section id="home" class="screen show">
+  <div class="hero">
+    <div class="logo">BIG<b>BULL</b></div>
+    <p class="tag">Buy the world. Play the market. Don't get caught.</p>
+  </div>
+  <div class="card glass homeCard">
+    <label>Your name</label>
+    <input id="name" maxlength="14" placeholder="Wolf of Main St" autocomplete="off">
+    <label>Pick your piece</label>
+    <div id="avatars" class="avatars"></div>
+    <button id="createBtn" class="btn gold big">Create a room</button>
+    <div class="or"><span>or join one</span></div>
+    <div class="joinRow">
+      <input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters">
+      <button id="joinBtn" class="btn">Join</button>
+    </div>
+    <div id="homeErr" class="err"></div>
+  </div>
+  <p class="fine">All news, prices and company moves in this game are fictional and simulated.<br>Music: "Casino Lounge Jazz" by BudgetPixel AI (CC BY 4.0).</p>
+</section>
+
+<!-- LOBBY -->
+<section id="lobby" class="screen">
+  <div class="card glass lobbyCard">
+    <div class="roomLabel">Room code</div>
+    <div id="roomCode" class="roomCode">····</div>
+    <div class="share">
+      <img id="qr" alt="QR code to join">
+      <div>
+        <div class="shareTitle">Invite friends</div>
+        <div id="shareLinks" class="shareLinks"></div>
+        <button id="copyBtn" class="btn small">Copy invite link</button>
+      </div>
+    </div>
+    <ul id="lobbyPlayers" class="lobbyPlayers"></ul>
+    <button id="botBtn" class="btn small botBtn">+ Add a computer player</button>
+    <button id="startBtn" class="btn gold big">Ring the opening bell</button>
+    <div id="lobbyWait" class="muted">Waiting for the host to start… (2–6 players)</div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+  <header id="topbar">
+    <div class="brand">BIG<b>BULL</b></div>
+    <div id="monthBox"><div id="monthName">January</div><div id="months"></div></div>
+    <div id="potBox" title="Free Parking pot"><span class="potI"></span><span id="pot">$0</span></div>
+    <div id="aiBadge" class="aiBadge">LIVE AI</div>
+    <button id="newsBtn" class="newsBtn" title="News"><span id="newsIco"></span><i id="newsCount"></i></button>
+    <button id="musicBtn" class="iconBtn" title="Music"></button>
+    <button id="muteBtn" class="iconBtn" title="Sound"></button>
+  </header>
+
+  <main id="layout">
+    <aside id="left" class="pane" data-pane="me">
+      <h3>Players</h3>
+      <div id="playerList"></div>
+      <h3>Your empire <span id="myWorth" class="mono"></span></h3>
+      <div id="myProps" class="myProps"></div>
+      <div id="tipBox"></div>
+      <button id="sabBtn" class="btn danger"></button>
+      <h3>Game log</h3>
+      <div id="log" class="log"></div>
+    </aside>
+
+    <div id="boardWrap" class="pane show" data-pane="board">
+      <div id="stage">
+        <div id="fxLayer"></div>
+        <div id="hud">
+          <div id="breaking" class="breaking"></div>
+          <div id="turnInfo" class="turnInfo"></div>
+          <div id="actions" class="actions"></div>
+        </div>
+      </div>
+      <div id="mini"><div id="miniPlayers"></div></div>
+    </div>
+
+    <aside id="right" class="pane" data-pane="market">
+      <div class="mTabs"><button class="mTab on" data-k="stock">Stocks</button><button class="mTab" data-k="crypto">Crypto</button></div>
+      <div id="market" class="market"></div>
+    </aside>
+  </main>
+
+  <nav id="tabbar">
+    <button data-tab="board" class="on"><span class="ti" data-i="board"></span><span>Board</span></button>
+    <button data-tab="market"><span class="ti" data-i="chart"></span><span>Market</span></button>
+    <button data-tab="me"><span class="ti" data-i="user"></span><span>Me</span></button>
+  </nav>
+</section>
+
+<!-- END -->
+<section id="end" class="screen">
+  <div class="card glass endCard">
+    <div class="endTitle">Market closed</div>
+    <div id="podium" class="podium"></div>
+    <canvas id="worthChart" width="640" height="220"></canvas>
+    <div id="roast" class="roast"></div>
+    <button id="againBtn" class="btn gold">Back to home</button>
+  </div>
+</section>
+
+<!-- overlays -->
+<div id="sheet" class="sheet"><div class="sheetCard glass" id="sheetCard"></div></div>
+<div id="cardFlip" class="cardFlip"><div class="flipInner"><div class="flipFront"></div><div class="flipBack"><div class="deck"></div><div class="ctext"></div></div></div></div>
+<div id="toasts"></div>
+<div id="flash"></div>
+<canvas id="confetti"></canvas>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
