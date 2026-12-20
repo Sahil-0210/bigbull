@@ -7,7 +7,7 @@
 2. Create a room with your name, then add **2 computer players**. Don't start yet.
 3. Open these in other tabs, ready to switch to:
    - `docs/BIGBULL-Component-Map.pdf`
-   - `server/ai.js` in your editor, scrolled to the `WORLD` prompt (around line 23)
+   - `server/ai.js` in your editor, scrolled to the `WORLD` prompt (line 24)
    - `server/bot.js`
 4. Turn the game music down to about 30% so your voice is clear.
 5. Optional: open the game on your phone too, to show that it works on mobile.

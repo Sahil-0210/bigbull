@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BIGBULL Loom teleprompter</title>
+<style>
+:root{--fs:44px;--bh:58px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05070f;color:#f4f6fb;font-family:-apple-system,Helvetica,Arial,sans-serif;overflow:hidden}
+#bar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:rgba(10,14,30,.94);border-bottom:1px solid #1e2748;font-size:14px}
+#bar b.logo{color:#ffc94a;margin-right:6px}
+button{background:#1b2444;color:#f4f6fb;border:0;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+button.main{background:#ffc94a;color:#1b1300;font-weight:700;min-width:90px}
+#time{font-variant-numeric:tabular-nums;color:#9aa6c8;margin-left:auto}
+#time b{color:#f4f6fb}
+#sec{color:#ffc94a;font-weight:600}
+label{color:#9aa6c8;display:flex;align-items:center;gap:6px}
+input[type=range]{width:110px}
+#view{position:absolute;top:var(--bh);bottom:0;left:0;right:0;overflow-y:scroll;scrollbar-width:none}
+#view::-webkit-scrollbar{display:none}
+#script{max-width:1000px;margin:0 auto;padding:40vh 6vw 80vh;font-size:var(--fs);line-height:1.45;font-weight:600}
+.mirror #script{transform:scaleX(-1)}
+.sec{margin:0 0 .3em;font-size:.42em;letter-spacing:.12em;text-transform:uppercase;color:#ffc94a;font-weight:800}
+.sec i{font-style:normal;color:#6f7aa0;margin-left:.6em}
+.cue{display:block;font-size:.4em;font-weight:500;color:#7fd6ff;margin:.2em 0 .7em;font-style:italic}
+.cue::before{content:"▸ "}
+p{margin:0 0 .9em}
+.blank{display:inline-block;min-width:3em;border-bottom:3px dashed #ffc94a;color:#ffc94a}
+#band{position:fixed;left:0;right:0;top:calc(var(--bh) + 40vh - .2em);height:calc(var(--fs) * 1.6);pointer-events:none;border-top:2px solid rgba(255,201,74,.35);border-bottom:2px solid rgba(255,201,74,.35);background:rgba(255,201,74,.05);z-index:2}
+#fadeT,#fadeB{position:fixed;left:0;right:0;height:22vh;pointer-events:none;z-index:3}
+#fadeT{top:var(--bh);background:linear-gradient(#05070f,transparent)}
+#fadeB{bottom:0;background:linear-gradient(transparent,#05070f)}
+#help{position:fixed;bottom:10px;left:0;right:0;text-align:center;color:#56618a;font-size:12px;z-index:4}
+</style></head><body>
+<div id="bar">
+  <b class="logo">BIGBULL</b>
+  <button class="main" id="play">▶ Start</button>
+  <button id="restart" title="Back to the top (R)">⟲</button>
+  <label>Speed <input id="speed" type="range" min="10" max="140" value="48"></label>
+  <label>Text <input id="size" type="range" min="24" max="80" value="44"></label>
+  <button id="mirror" title="Flip for a teleprompter glass (M)">Mirror</button>
+  <span id="sec"></span>
+  <span id="time"><b id="el">0:00</b> / ~4:45</span>
+</div>
+<div id="view"><div id="script"></div></div>
+<div id="band"></div><div id="fadeT"></div><div id="fadeB"></div>
+<div id="help">Space: start/pause · ↑ ↓: speed · + −: text size · M: mirror · R: restart · scroll or drag to jump</div>
+
+<script>
+// [section, target time, [ ['cue'|'say', text], ... ]]
+const S = [
+ ['Intro', '0:00', [
+  ['cue', 'Game lobby on screen'],
+  ['say', "Hi, I'm Sahil. This is BIGBULL: a 3D board game where you buy cities around the world while a live stock and crypto market runs beside the board."],
+  ['say', "The twist is that AI writes the news, and the news moves the market."],
+  ['say', "I'll walk you through the AI agents that run the game, and the computer players you can play against."]]],
+ ['The map of the agents', '0:25', [
+  ['cue', 'Open the component map PDF. Point at each column as you go.'],
+  ['say', "Here's how it fits together. A trigger, like a timer or a player buying a tip, goes to the game server."],
+  ['say', "The server adds context, like the month, recent headlines and players' stats, plus a fixed set of world rules."],
+  ['say', "Then the AI writes the story on Groq. Before anything reaches players, the server checks it and caps how much it can move prices."],
+  ['say', "If the AI is slow or fails, a built-in library takes over, so the game never breaks."]]],
+ ['Agent 1: the News Desk', '0:55', [
+  ['cue', 'Back to the game. Start it and roll once or twice.'],
+  ['say', "Let's start. Every 45 to 60 seconds the News Desk agent writes a breaking story. Watch the news button: it wiggles when a story lands."],
+  ['cue', 'When it wiggles, tap it and read the headline out loud.'],
+  ['say', "This one says <span class='blank'>headline</span>. Notice the LIVE AI badge: the model wrote it just now."],
+  ['say', "It came back as structured data with price effects, so this stock just moved <span class='blank'>%</span>. Some stories also change rent for a whole region for the month."],
+  ['cue', 'Open the Market tab and show the price moving.'],
+  ['say', "And here's something we learned in testing: the AI liked writing good news about Apple and bad news about Tesla. So now the game picks which company each story is about and which way it moves, and the AI just writes it. That keeps the market fair."]]],
+ ['Agent 2: the Insider', '1:50', [
+  ['cue', 'If you land on a Back Alley square, buy the tip. If not, just explain it.'],
+  ['say', "The Insider agent writes a story about the future. Only I can see it, and it goes public 30 to 60 seconds later. It comes true about 75% of the time."],
+  ['say', "If I trade on it before it lands, my heat goes up, and every tipped trade has a chance of the police catching me. The AI creates the temptation; the game's rules create the danger."]]],
+ ['Agent 3: the Rumor Mill', '2:25', [
+  ['cue', 'Open Sabotage, choose Rumor, pick a stock you don\'t own, choose down.'],
+  ['say', "This is my favourite: the player directs the AI. I pick a stock and a direction, and the Rumor agent writes a fake story to push it."],
+  ['say', "It moves the price for about 25 seconds, and then the game automatically publishes a debunk. It's a weapon, but a fair one."],
+  ['cue', 'Show the RUMOR headline and the price dipping.']]],
+ ['Agent 4: the Anchor', '3:00', [
+  ['cue', 'Wait for the month to end. The recap pops up.'],
+  ['say', "At the end of every month, the Anchor agent writes a one-line recap that names the players and what they did. It's built from real game stats, so it's different every game."],
+  ['say', "And every quarter, an Earnings agent writes results for every company. The code decides beat or miss, and the AI writes the story."]]],
+ ['The computer players', '3:30', [
+  ['cue', 'Show bot.js, then back to the game.'],
+  ['say', "The computer players are a deliberate choice: they're rule-based, not AI calls. A bot makes a decision every 0.7 seconds, and calling a language model that often would be slow, expensive and unpredictable."],
+  ['say', "So each bot follows clear rules: keep a cash cushion, buy cities that complete a region, build evenly, take profit, cut losses, and sabotage whoever is leading."],
+  ['say', "They still react to the AI, because the AI's news moves the prices they watch."],
+  ['cue', 'Point at a bot buying or trading in the log.']]],
+ ['Safety and testing', '4:05', [
+  ['cue', 'Show ai.js at line 24, the world rules.'],
+  ['say', "Because the game uses real company names, the prompt keeps every story to everyday business events. No crimes, no scandals, no real people, and every screen says the news is fictional."],
+  ['say', "Every reply is checked, and if there's no network, the game falls back to 120 prewritten stories."],
+  ['cue', 'Tap the ? button in the top bar.'],
+  ['say', "We playtested with friends. One said it was a bit complicated, so we added this How to play guide."]]],
+ ['Wrap-up', '4:35', [
+  ['cue', 'End screen or the board'],
+  ['say', "So that's BIGBULL: AI agents that write the world, and bots and real players who react to it."],
+  ['say', "You can play it on any phone at bigbull-game dot vercel dot app. Thanks for watching!"]]],
+];
+
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; e.innerHTML = h; return e; };
+const box = document.getElementById('script');
+S.forEach(([name, t, lines], i) => {
+  const h = el('div', 'sec', `${i + 1}. ${name}<i>${t}</i>`); h.dataset.name = name; box.appendChild(h);
+  lines.forEach(([k, txt]) => box.appendChild(k === 'cue' ? el('span', 'cue', txt) : el('p', '', txt)));
+});
+
+const view = document.getElementById('view'), playB = document.getElementById('play');
+const speed = document.getElementById('speed'), size = document.getElementById('size');
+let playing = false, last = 0, acc = 0, elapsed = 0;
+function frame(ts) {
+  if (playing) {
+    const dt = last ? (ts - last) / 1000 : 0;
+    elapsed += dt;
+    acc += dt * speed.value * (parseFloat(size.value) / 44);
+    if (acc >= 1) { view.scrollTop += Math.floor(acc); acc -= Math.floor(acc); }
+    if (view.scrollTop + view.clientHeight >= view.scrollHeight - 2) toggle(false);
+  }
+  last = ts;
+  const m = Math.floor(elapsed / 60), s = Math.floor(elapsed % 60);
+  document.getElementById('el').textContent = `${m}:${String(s).padStart(2, '0')}`;
+  const line = view.getBoundingClientRect().top + view.clientHeight * 0.4 + 10;
+  let cur = ''; for (const h of box.querySelectorAll('.sec')) if (h.getBoundingClientRect().top < line) cur = h.dataset.name;
+  document.getElementById('sec').textContent = cur;
+  requestAnimationFrame(frame);
+}
+function toggle(on = !playing) { playing = on; playB.textContent = on ? '❚❚ Pause' : '▶ Start'; }
+playB.onclick = () => toggle();
+document.getElementById('restart').onclick = () => { toggle(false); view.scrollTop = 0; elapsed = 0; };
+document.getElementById('mirror').onclick = () => document.body.classList.toggle('mirror');
+size.oninput = () => document.documentElement.style.setProperty('--fs', size.value + 'px');
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key;
+  if (k === ' ') { e.preventDefault(); toggle(); }
+  else if (k === 'ArrowUp') { e.preventDefault(); speed.value = +speed.value + 6; }
+  else if (k === 'ArrowDown') { e.preventDefault(); speed.value = +speed.value - 6; }
+  else if (k === '+' || k === '=') { size.value = +size.value + 4; size.oninput(); }
+  else if (k === '-') { size.value = +size.value - 4; size.oninput(); }
+  else if (k === 'm' || k === 'M') document.body.classList.toggle('mirror');
+  else if (k === 'r' || k === 'R') document.getElementById('restart').onclick();
+});
+const fitBar = () => document.documentElement.style.setProperty('--bh', document.getElementById('bar').offsetHeight + 'px');
+addEventListener('resize', fitBar); fitBar();
+requestAnimationFrame(frame);
+</script>
+</body></html>
