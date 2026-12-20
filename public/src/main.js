@@ -405,7 +405,7 @@ function doTrade(dir) {
 $('sabBtn').onclick = () => {
   sfx.unlock(); sfx.click();
   const rivals = S.players.filter((p) => p.id !== ME.id && !p.out);
-  let kind = 'rumor', target = rivals[0] && rivals[0].id, sym = M.TSLA ? 'TSLA' : Object.keys(M)[0], up = false;
+  let kind = 'rumor', target = rivals[0] && rivals[0].id, sym = (() => { const k = Object.keys(M); return k[Math.floor(Math.random() * k.length)]; })(), up = Math.random() < 0.5;
   const draw = (first) => {
     const noTgt = kind !== 'rumor' && !target, poor = (meP() ? meP().cash : 0) < SAB[kind];
     (first ? openSheet : setSheet)(`<h2>${ico('spy')} Sabotage</h2><div class="sub">One per month. The cost goes into the Free Parking pot.</div>

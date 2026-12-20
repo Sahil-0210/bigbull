@@ -486,8 +486,9 @@ class Room {
 
   scheduleNews(ms) {
     this.later(async () => {
-      const context = `Month ${MONTHS[this.round - 1]}. Recent: ${this.feed.slice(-3).map((n) => n.headline).join(' | ') || 'none'}.`;
-      const item = await AI.news(context);
+      const context = `Month ${MONTHS[this.round - 1]}. Recent: ${this.feed.filter((n) => n.kind !== 'rumor' && n.kind !== 'debunk').slice(-3).map((n) => n.headline).join(' | ') || 'none'}.`;
+      const focus = this.pickFocus();
+      const item = this.calm(await AI.news(context, 9000, focus), focus);
       this.publish({ ...item, kind: 'news' });
       this.scheduleNews(rnd(45000, 60000));
     }, ms);
@@ -541,9 +542,34 @@ class Room {
   }
 
   // ---------------- insider tips & police ----------------
+  // Balance the market: rotate which asset gets news, and tilt the direction against its trend
+  // (an asset already up a lot is more likely to get bad news, and vice versa).
+  pickFocus() {
+    this.coverage = this.coverage || {};
+    const xs = Object.values(this.market.a);
+    const least = Math.min(...xs.map((x) => this.coverage[x.sym] || 0));
+    const pool = xs.filter((x) => (this.coverage[x.sym] || 0) <= least + 1);
+    const x = pool[Math.floor(Math.random() * pool.length)];
+    this.coverage[x.sym] = (this.coverage[x.sym] || 0) + 1;
+    const drift = x.p / x.price - 1;
+    const pUp = Math.max(0.15, Math.min(0.85, 0.5 - drift * 2.5));
+    return { sym: x.sym, name: x.name, dir: Math.random() < pUp ? 1 : -1 };
+  }
+
+  // side effects may not push an asset that has already run >15% further the same way
+  calm(item, focus) {
+    for (const [sym, v] of Object.entries(item.effects || {})) {
+      if (focus && sym === focus.sym) continue;
+      const x = this.market.a[sym]; if (!x) continue;
+      const drift = x.p / x.price - 1;
+      if ((drift > 0.15 && v > 0) || (drift < -0.15 && v < 0)) delete item.effects[sym];
+    }
+    return item;
+  }
+
   async makeTip(p) {
     this.toast(p, '🕶️ A stranger slips you a note…', 'tip');
-    const item = await AI.news(`Month ${MONTHS[this.round - 1]}. This will be an INSIDER TIP: make it about one asset with a clear, strong move (at least 8%).`);
+    const item = await AI.news(`Month ${MONTHS[this.round - 1]}. This will be an INSIDER TIP: make it about one asset with a clear, strong move (at least 8%).`, 9000, this.pickFocus());
     const [sym, pct] = Object.entries(item.effects).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] || [pick(ASSETS).sym, 0.1];
     if (Math.abs(item.effects[sym] || 0) < 0.06) item.effects[sym] = Math.sign(pct || 1) * rnd(0.08, 0.14);
     const tip = { id: id(), pid: p.id, sym, dir: Math.sign(item.effects[sym]) || 1, item, at: Date.now() + rnd(30000, 60000), real: Math.random() < 0.75, lots: [], done: false };

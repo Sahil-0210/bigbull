@@ -131,15 +131,35 @@ function clean(n, live) {
   return { headline: String(n.headline || '').slice(0, 110), body: String(n.body || '').slice(0, 240), effects, regions, live: !!live };
 }
 
-async function news(context, timeout = 9000) {
+// focus = { sym, name, dir: 1|-1 } chosen by the game so coverage and direction stay balanced.
+async function news(context, timeout = 9000, focus = null) {
+  const steer = focus ? `\nThis story MUST be mainly about ${focus.name} (${focus.sym}) and push it ${focus.dir > 0 ? 'UP' : 'DOWN'} by 5-12%. You may add at most one smaller effect on a related asset.` : '\nMix good and bad news across stories.';
   try {
     const n = await call(WORLD, `Write ONE breaking news story for the in-game market right now.
-Game context: ${context}
-Give 1-3 asset effects as fractional price moves (e.g. 0.08 = +8%, -0.12 = -12%; stocks within ±0.15, crypto within ±0.2). Mix good and bad news across stories.
+Game context: ${context}${steer}
+Give 1-3 asset effects as fractional price moves (e.g. 0.08 = +8%, -0.12 = -12%; stocks within ±0.15, crypto within ±0.2).
 If the story is about a board region, set region to its id and rentMult between 0.7 and 1.4 (rent change for that region this month); otherwise region -1 and rentMult 1.
 Headline max 70 characters. Body one sentence, max 150 characters.`, { json: NEWS_SCHEMA, timeout });
-    return clean(n, true);
-  } catch (e) { log('news', e); return clean(pick(FB.NEWS), false); }
+    return enforce(clean(n, true), focus);
+  } catch (e) {
+    log('news', e);
+    // backup: prefer a library story that moves the focus asset the right way
+    const fit = focus ? FB.NEWS.filter((x) => { const c = clean(x, false); return Math.sign(c.effects[focus.sym] || 0) === focus.dir; }) : [];
+    return enforce(clean(pick(fit.length ? fit : FB.NEWS), false), focus);
+  }
+}
+
+// make sure the story actually moves the chosen asset in the chosen direction
+function enforce(item, focus) {
+  if (!focus) return item;
+  // side effects: at most one other asset, small, so the writer can't keep nudging a favourite
+  const side = Object.entries(item.effects).filter(([k]) => k !== focus.sym).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+  const v = item.effects[focus.sym];
+  item.effects = {};
+  if (side) item.effects[side[0]] = Math.max(-0.04, Math.min(0.04, side[1]));
+  if (v) item.effects[focus.sym] = v;
+  if (!v || Math.sign(v) !== focus.dir || Math.abs(v) < 0.04) item.effects[focus.sym] = focus.dir * (0.05 + Math.random() * 0.07);
+  return item;
 }
 
 async function rumor(sym, up, timeout = 7000) {
@@ -193,4 +213,4 @@ async function roast(players, timeout = 12000) {
   }
 }
 
-module.exports = { news, rumor, earnings, recap, roast, debunk: FB.DEBUNK, aiEnabled: hasCreds, MODEL };
+module.exports = { _enforce: enforce, news, rumor, earnings, recap, roast, debunk: FB.DEBUNK, aiEnabled: hasCreds, MODEL };

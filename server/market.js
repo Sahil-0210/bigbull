@@ -22,6 +22,8 @@ class Market {
       const tempMul = x.temp.reduce((m, t) => m * (1 + t.pct), 1);
       // the target drifts slowly back towards fair value
       x.target += (x.fair - x.target) * 0.004;
+      // and fair value itself slowly forgets old news (half-life ~15 min), so no stock trends forever
+      x.fair += (x.price - x.fair) * 0.0008;
       const goal = x.target * tempMul;
       const noise = (Math.random() * 2 - 1) * x.vol * 1.7;
       x.p = Math.max(x.price * 0.05, x.p + (goal - x.p) * 0.09 + x.p * noise);
