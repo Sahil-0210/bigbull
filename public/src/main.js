@@ -442,6 +442,26 @@ document.querySelectorAll('#tabbar button').forEach((b) => {
 document.querySelectorAll('.ti').forEach((e) => { e.innerHTML = ico(e.dataset.i); });
 $('muteBtn').innerHTML = ico(sfx.muted ? 'mute' : 'sound');
 $('muteBtn').onclick = () => { sfx.unlock(); const m = sfx.toggleMute(); $('muteBtn').innerHTML = ico(m ? 'mute' : 'sound'); };
+// ---------------- how to play ----------------
+const HOW = [
+  ['Goal', 'Be the richest player after 12 months (one round = one month). Net worth = cash + cities + towers + shares, minus loans.'],
+  ['Your turn', 'Tap <b>Roll</b>. Land on a free city to buy it, or pay rent if someone owns it. Pass the Opening Bell to collect $200.'],
+  ['Regions', 'Each colour is a region. Own a whole region to double its rent and build towers, which raise rent a lot.'],
+  ['The market (any time)', 'Open <b>Market</b> to buy and sell stocks and crypto, even on other players\' turns. Prices move every second.'],
+  ['AI news', 'Every minute or so the AI writes breaking news that moves prices. When the news button wiggles, read it fast and trade before others do.'],
+  ['Insider tips', 'Land on a <b>Back Alley</b> square to buy a tip about future news. Trading on it is risky: you might get caught and sent to jail.'],
+  ['Sabotage', 'Spend cash to spread a rumor that moves a price for a short time, freeze a rival with an audit, or snitch on someone trading on a tip.'],
+  ['Jail', 'Pay $50, roll doubles, or use a card to get out. You can still trade stocks while in jail.'],
+];
+function showHow() {
+  sfx.unlock(); sfx.click();
+  openSheet(`<h2>How to play</h2><p class="muted small">The quick version. You'll get it after a couple of turns.</p>
+    <ol class="howList">${HOW.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('')}</ol>
+    <button class="btn gold big" id="howOk" style="width:100%">Got it</button>`);
+  $('howOk').onclick = closeSheet;
+}
+$('howBtn').onclick = showHow;
+$('helpBtn').onclick = showHow;
 $('musicBtn').innerHTML = ico('music');
 $('musicBtn').classList.toggle('off', localStorage.getItem('br_music') === '0');
 $('musicBtn').onclick = () => { sfx.unlock(); const on = sfx.toggleMusic(); $('musicBtn').classList.toggle('off', !on); };

@@ -277,3 +277,12 @@ aside h3:first-child { margin-top: 0; }
   #toasts { top: calc(56px + env(safe-area-inset-top)); }
 }
 @media (max-width: 420px) { .roomCode { font-size: 48px; letter-spacing: 10px; } .share img { width: 90px; height: 90px; } }
+
+/* how to play */
+.howLink { display: block; margin: 14px auto 0; background: none; border: 0; color: #ffc94a; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.helpBtn { font-weight: 800; font-size: 16px; }
+.howList { list-style: none; counter-reset: h; padding: 0; margin: 12px 0 16px; display: grid; gap: 10px; }
+.howList li { counter-increment: h; display: grid; grid-template-columns: 28px 1fr; column-gap: 10px; }
+.howList li::before { content: counter(h); grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; background: #ffc94a; color: #1b1300; font-weight: 800; display: grid; place-items: center; font-size: 13px; }
+.howList b { font-size: 14px; }
+.howList span { font-size: 13px; color: #c3cbe4; line-height: 1.45; }
