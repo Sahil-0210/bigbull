@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>BIGBULL Playtest 1</title>
+<style>
+@page{size:A4;margin:16mm}
+body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1b2033;font-size:12.5px;line-height:1.5;margin:0}
+h1{font-size:24px;margin:0}h1 b{color:#c99700}
+h2{font-size:15px;margin:18px 0 6px;border-bottom:2px solid #ffc94a;padding-bottom:3px}
+.meta{color:#5a6178;margin:4px 0 12px}
+table{width:100%;border-collapse:collapse;margin:6px 0}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e2e5ee;vertical-align:top}
+th{background:#f4f5f9;font-size:11.5px;color:#5a6178}
+.wrap{display:flex;gap:18px;align-items:flex-start}
+.wrap img{width:190px;border-radius:10px;border:1px solid #ddd}
+.note{background:#fff8e1;border-left:4px solid #ffc94a;padding:8px 10px;margin:8px 0}
+ul{margin:4px 0 4px 18px;padding:0}
+</style></head><body>
+<h1><b>BIGBULL</b> · Playtest 1 feedback</h1>
+<div class="meta">Date: 20 Dec 2026 · Game link: bigbull-game.vercel.app · Recorded by Sahil Agrawal (host, played as "Radha")</div>
+
+<div class="wrap">
+<div>
+<h2 style="margin-top:0">Session</h2>
+<table>
+<tr><th>Players</th><td>6 in one room: the host plus 5 testers</td></tr>
+<tr><th>Testers</th><td>Tushar, Rohan, Shlok, Dev, Sid</td></tr>
+<tr><th>Format</th><td>Live multiplayer game, each player on their own device</td></tr>
+<tr><th>How feedback was collected</th><td>Said out loud after the game; written down by the host afterwards. Comments below are summaries of what each person said, not word-for-word quotes.</td></tr>
+</table>
+</div>
+<img src="playtest-1-players.png" alt="In-game player list showing the six players">
+</div>
+
+<h2>What each tester said</h2>
+<table>
+<tr><th style="width:18%">Tester</th><th>Feedback</th></tr>
+<tr><td>Tushar</td><td>Said it was a good game.</td></tr>
+<tr><td>Rohan</td><td>Loved it.</td></tr>
+<tr><td>Shlok</td><td>Felt nostalgic: like playing good old Monopoly, but better.</td></tr>
+<tr><td>Dev</td><td>Loved it.</td></tr>
+<tr><td>Sid</td><td>Good game, but a little complicated.</td></tr>
+</table>
+
+<h2>Themes</h2>
+<ul>
+<li><b>Overall reception was positive:</b> all 5 testers called it a good game; 2 of 5 said they loved it.</li>
+<li><b>Familiar but fresh:</b> the board-game base feels familiar, and the market layer makes it feel new (Shlok).</li>
+<li><b>Learning curve:</b> 1 of 5 found it a little complicated (Sid). The game combines a board game, a live market, tips and sabotage, so there is a lot to learn at once.</li>
+</ul>
+
+<h2>Issue found by the host during the session</h2>
+<div class="note"><b>Apple kept rising and Tesla kept falling all game.</b> Cause: the AI chose both which company each story was about and whether the news was good or bad, so its own bias built up over time; the rumor screen also defaulted to "Tesla, down", and prices never recovered.<br>
+<b>Fixed the same day:</b> the game now picks each story's company (rotating through all 12) and direction (leaning against the current trend), caps side effects, and lets prices slowly drift back. In a 300-game simulation with a deliberately biased writer, Apple's average final move went from +114% to +14% and Tesla's from −51% to −4%.</div>
+
+<h2>Next steps</h2>
+<ul>
+<li>Respond to Sid's feedback: make the game easier to learn (for example a short "How to play" guide or first-turn hints).</li>
+<li>Play the next session with the market fix and check that prices now move both ways.</li>
+<li>Collect written feedback through the feedback form in later sessions.</li>
+</ul>
+</body></html>
